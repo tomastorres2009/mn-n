@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Panel privado CMS</title>
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="stylesheet" href="https://unpkg.com/grapesjs@0.21.11/dist/css/grapes.min.css">
+  <style>
+    :root{color-scheme:dark;--bg:#12051c;--bg2:#24103a;--card:#1a0f27;--soft:#25143a;--line:rgba(255,255,255,.12);--text:#fbf4ff;--muted:#d8c9ea;--accent:#c78ef7;--accent2:#ffb9ef;--good:#7fe7ad;--bad:#ff9db8}
+    *{box-sizing:border-box} html,body{margin:0;min-height:100%;font-family:Inter,Arial,sans-serif;background:radial-gradient(circle at top, rgba(199,142,247,.16), transparent 30%),linear-gradient(135deg,var(--bg),var(--bg2));color:var(--text)}
+    .page{width:min(1500px,100%);margin:0 auto;padding:20px;display:grid;gap:18px}.card{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.025));border:1px solid var(--line);border-radius:28px;padding:20px;box-shadow:0 24px 80px rgba(0,0,0,.34)}
+    .top{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}h1,h2,h3{margin:0 0 8px}p{margin:0 0 10px;color:var(--muted);line-height:1.6}
+    .grid{display:grid;gap:16px}.cols{display:grid;grid-template-columns:420px minmax(0,1fr);gap:18px}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.form-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .row{display:grid;gap:8px}label{font-size:.92rem;font-weight:700;color:#efe4fb}input,textarea,select,button{width:100%;border-radius:16px;border:1px solid var(--line);background:var(--soft);color:var(--text);padding:13px 14px;font:inherit}textarea{min-height:110px;resize:vertical}
+    button{cursor:pointer;background:linear-gradient(135deg,rgba(199,142,247,.38),rgba(255,185,239,.22));font-weight:700}.secondary{background:rgba(255,255,255,.05)}.ghost{background:transparent}
+    .actions{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.status{padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.04);white-space:pre-wrap}.ok{color:var(--good)}.err{color:var(--bad)}
+    .tabs{display:flex;gap:10px;flex-wrap:wrap}.tab-btn{width:auto;padding:10px 14px;border-radius:999px}.tab-btn.active{outline:2px solid rgba(255,255,255,.22)}.tab-panel{display:none}.tab-panel.show{display:block}
+    .card-list{display:grid;gap:10px}.card-item{padding:14px;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.04);display:grid;gap:10px}.card-item.active{outline:2px solid rgba(255,255,255,.2)}.mini-actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+    .split{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:18px}.pill{display:inline-flex;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--muted);font-size:.9rem}.preview{min-height:220px;border-radius:22px;border:1px solid var(--line);background:rgba(255,255,255,.04);padding:18px;overflow:auto}
+    #gjs{border-radius:22px;overflow:hidden;border:1px solid var(--line);min-height:620px}#gjsBlocks .gjs-block{width:calc(50% - 12px);min-height:auto}.full{grid-column:1/-1}.hint{font-size:.85rem;color:var(--muted)}.hidden{display:none!important}
+    .gjs-one-bg{background:#130b1c!important}.gjs-two-color{color:#f4ebff!important}.gjs-three-bg{background:#261338!important}.gjs-four-color,.gjs-color-warn{color:#ffb9ef!important}
+    @media (max-width: 1100px){.cols,.split{grid-template-columns:1fr}.actions{grid-template-columns:repeat(2,minmax(0,1fr))}.form-grid,.form-grid.three{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<main class="page">
+  <section class="card">
+    <div class="top"><div><h1>Panel privado CMS</h1><p>Ahora sí quedaron visibles más cosas del sitio. Además del panel normal, abajo tienes editor visual y editor JSON total para tocar absolutamente toda la configuración.</p></div><div class="pill" id="activationPill">Estado remoto: cargando…</div></div>
+    <div class="grid">
+      <div class="form-grid three">
+        <div class="row"><label for="secret">Clave de administrador</label><input id="secret" type="password" placeholder="Tu clave"></div>
+        <div class="row"><label for="note">Nota del cambio</label><input id="note" type="text" placeholder="Opcional"></div>
+        <div class="row"><label>Vista pública</label><button class="secondary" type="button" id="openPublicBtn">Abrir página pública</button></div>
+      </div>
+      <div class="actions">
+        <button id="loadBtn" type="button">Ingresar / abrir editor</button><button id="saveBtn" type="button">Guardar</button><button id="saveActivateBtn" type="button">Guardar y activar</button><button id="activateBtn" type="button">Activar</button><button id="deactivateBtn" type="button" class="secondary">Bloquear</button><button id="exportBtn" type="button" class="secondary">Exportar JSON</button>
+      </div>
+      <div class="actions">
+        <button id="importBtn" type="button" class="secondary">Importar JSON</button><button id="newCardBtn" type="button" class="secondary">Añadir espacio/carta</button><button id="syncBuilderBtn" type="button" class="secondary">Guardar editor visual en memoria</button><button id="reloadPreviewBtn" type="button" class="secondary">Refrescar vista</button><button id="resetBuilderBtn" type="button" class="ghost">Restaurar bloque actual</button><button id="copyPublicConfigBtn" type="button" class="ghost">Copiar config</button>
+      </div>
+      <input id="importFile" class="hidden" type="file" accept="application/json">
+      <div id="status" class="status">Escribe tu clave y pulsa “Abrir editor”.</div>
+    </div>
+  </section>
+
+  <section class="card"><div class="tabs">
+    <button class="tab-btn active" type="button" data-tab="general">General</button>
+    <button class="tab-btn" type="button" data-tab="cards">Cartas</button>
+    <button class="tab-btn" type="button" data-tab="visual">Editor visual</button>
+    <button class="tab-btn" type="button" data-tab="advanced">Avanzado</button>
+  </div></section>
+
+  <section class="tab-panel show" data-tab-panel="general">
+    <div class="card grid">
+      <h2>General</h2>
+      <div class="form-grid three">
+        <div class="row"><label for="pageTitle">Título del navegador</label><input id="pageTitle" type="text"></div>
+        <div class="row"><label for="siteTitle">Título grande</label><input id="siteTitle" type="text"></div>
+        <div class="row"><label for="unlockAt">Fecha y hora del contador</label><input id="unlockAt" type="datetime-local"></div>
+        <div class="row"><label for="introBadge">Texto pequeño del inicio</label><input id="introBadge" type="text"></div>
+        <div class="row"><label for="introCopy">Texto del inicio</label><textarea id="introCopy"></textarea></div>
+        <div class="row"><label for="unlockNote">Texto pequeño bajo el contador</label><input id="unlockNote" type="text"></div>
+        <div class="row"><label for="countdownBadge">Texto pequeño del contador</label><input id="countdownBadge" type="text"></div>
+        <div class="row"><label for="countdownHeading">Título de la espera</label><input id="countdownHeading" type="text"></div>
+        <div class="row"><label for="countdownSubtext">Texto de la espera</label><textarea id="countdownSubtext"></textarea></div>
+        <div class="row"><label for="homeBadge">Texto pequeño de cartas</label><input id="homeBadge" type="text"></div>
+        <div class="row"><label for="homeHeading">Título de cartas</label><input id="homeHeading" type="text"></div>
+        <div class="row"><label for="homeSubtext">Texto de cartas</label><textarea id="homeSubtext"></textarea></div>
+      </div>
+    </div>
+
+    <div class="card grid">
+      <h2>Colores y distribución</h2>
+      <div class="form-grid three">
+        <div class="row"><label for="bg1">Fondo 1</label><input id="bg1" type="text"></div>
+        <div class="row"><label for="bg2">Fondo 2</label><input id="bg2" type="text"></div>
+        <div class="row"><label for="bg3">Fondo 3</label><input id="bg3" type="text"></div>
+        <div class="row"><label for="textColor">Texto</label><input id="textColor" type="text"></div>
+        <div class="row"><label for="mutedColor">Texto suave</label><input id="mutedColor" type="text"></div>
+        <div class="row"><label for="accentColor">Acento</label><input id="accentColor" type="text"></div>
+        <div class="row"><label for="accent2Color">Acento 2</label><input id="accent2Color" type="text"></div>
+        <div class="row"><label for="panelColor">Panel</label><input id="panelColor" type="text"></div>
+        <div class="row"><label for="heartColor">Corazones</label><input id="heartColor" type="text"></div>
+        <div class="row"><label for="heartsEnabled">Corazones activos</label><select id="heartsEnabled"><option value="true">Sí</option><option value="false">No</option></select></div>
+        <div class="row"><label for="heartsCount">Cantidad de corazones</label><input id="heartsCount" type="number" min="0"></div>
+        <div class="row"><label for="shellMaxWidth">Ancho general</label><input id="shellMaxWidth" type="number" min="320"></div>
+        <div class="row"><label for="cardMaxWidth">Ancho de cartas</label><input id="cardMaxWidth" type="number" min="320"></div>
+        <div class="row"><label for="heartsMinSize">Tamaño mínimo corazón</label><input id="heartsMinSize" type="number" min="1"></div>
+        <div class="row"><label for="heartsMaxSize">Tamaño máximo corazón</label><input id="heartsMaxSize" type="number" min="1"></div>
+        <div class="row"><label for="heartsMinDuration">Velocidad mínima corazones (s)</label><input id="heartsMinDuration" type="number" min="1"></div>
+        <div class="row"><label for="heartsMaxDuration">Velocidad máxima corazones (s)</label><input id="heartsMaxDuration" type="number" min="1"></div>
+      </div>
+    </div>
+
+    <div class="card grid">
+      <h2>Videos, audios, botones y voz</h2>
+      <div class="hint">Para archivos pesados, súbelos al sitio y pega la ruta aquí. También puedes usar URLs completas.</div>
+      <datalist id="assetHints"><option value="rose-effects.mp4"></option><option value="countdown-ambient.mp4"></option><option value="countdown-ambient-romantica.m4a"></option><option value="cancion-feliz-cumple.m4a"></option><option value="cancion-te-amo-porque.m4a"></option><option value="cancion-y-si.m4a"></option></datalist>
+      <div class="form-grid three">
+        <div class="row"><label for="introVideoUrl">Video de inicio</label><input id="introVideoUrl" list="assetHints" type="text"></div>
+        <div class="row"><label for="introAudioUrl">Audio del inicio</label><input id="introAudioUrl" list="assetHints" type="text"></div>
+        <div class="row"><label for="countdownVideoUrl">Video de espera</label><input id="countdownVideoUrl" list="assetHints" type="text"></div>
+        <div class="row"><label for="countdownAudioUrl">Audio de espera</label><input id="countdownAudioUrl" list="assetHints" type="text"></div>
+        <div class="row"><label for="introDurationMs">Duración del inicio (ms)</label><input id="introDurationMs" type="number" min="0"></div>
+        <div class="row"><label for="introAudioVolume">Volumen audio inicio</label><input id="introAudioVolume" type="number" min="0" max="1" step="0.05"></div>
+        <div class="row"><label for="countdownAudioVolume">Volumen audio espera</label><input id="countdownAudioVolume" type="number" min="0" max="1" step="0.05"></div>
+        <div class="row"><label for="cardAudioVolume">Volumen audios cartas</label><input id="cardAudioVolume" type="number" min="0" max="1" step="0.05"></div>
+        <div class="row"><label for="showVoiceButton">Mostrar botón voz</label><select id="showVoiceButton"><option value="true">Sí</option><option value="false">No</option></select></div>
+        <div class="row"><label for="showAudioRetryButton">Mostrar botón activar sonido</label><select id="showAudioRetryButton"><option value="true">Sí</option><option value="false">No</option></select></div>
+        <div class="row"><label for="voiceLabelOn">Texto botón voz activo</label><input id="voiceLabelOn" type="text"></div>
+        <div class="row"><label for="voiceLabelOff">Texto botón voz apagado</label><input id="voiceLabelOff" type="text"></div>
+        <div class="row"><label for="audioRetryLabel">Texto botón activar sonido</label><input id="audioRetryLabel" type="text"></div>
+        <div class="row"><label for="continueToRemoteLabel">Texto botón a espera remota</label><input id="continueToRemoteLabel" type="text"></div>
+        <div class="row"><label for="continueToClosingLabel">Texto botón de cierre</label><input id="continueToClosingLabel" type="text"></div>
+        <div class="row"><label for="voiceEnabled">Voz habilitada</label><select id="voiceEnabled"><option value="true">Sí</option><option value="false">No</option></select></div>
+        <div class="row"><label for="voiceAutoRead">Autolectura</label><select id="voiceAutoRead"><option value="true">Sí</option><option value="false">No</option></select></div>
+        <div class="row"><label for="voiceLang">Idioma voz</label><input id="voiceLang" type="text" placeholder="es-CO"></div>
+        <div class="row"><label for="voiceName">Nombre preferido de voz</label><input id="voiceName" type="text"></div>
+        <div class="row"><label for="voiceRate">Velocidad</label><input id="voiceRate" type="number" min="0.5" max="2" step="0.05"></div>
+        <div class="row"><label for="voicePitch">Tono</label><input id="voicePitch" type="number" min="0" max="2" step="0.05"></div>
+        <div class="row"><label for="voiceVolume">Volumen voz</label><input id="voiceVolume" type="number" min="0" max="1" step="0.05"></div>
+      </div>
+    </div>
+
+    <div class="card grid">
+      <h2>Secuencia remota</h2>
+      <div class="form-grid three">
+        <div class="row"><label for="remoteEnabled">Activación remota</label><select id="remoteEnabled"><option value="true">Sí</option><option value="false">No</option></select></div>
+        <div class="row"><label for="remoteTriggerCardId">Carta que dispara la espera remota</label><select id="remoteTriggerCardId"></select></div>
+        <div class="row"><label for="remoteBadge">Texto pequeño espera remota</label><input id="remoteBadge" type="text"></div>
+        <div class="row"><label for="remoteWaitTitle">Título espera remota</label><input id="remoteWaitTitle" type="text"></div>
+        <div class="row"><label for="remoteWaitCopy">Texto espera remota</label><textarea id="remoteWaitCopy"></textarea></div>
+        <div class="row"><label for="waitingStatusText">Estado mientras espera</label><input id="waitingStatusText" type="text"></div>
+        <div class="row"><label for="readyStatusText">Estado cuando activas</label><input id="readyStatusText" type="text"></div>
+        <div class="row"><label for="autoAdvanceAfterRemoteMs">Autoavance después de activar (ms)</label><input id="autoAdvanceAfterRemoteMs" type="number" min="0"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab-panel" data-tab-panel="cards">
+    <div class="card cols">
+      <div class="grid"><h2>Cartas y espacios</h2><div id="cardList" class="card-list"></div></div>
+      <div class="grid">
+        <div class="card-item"><h3>Editor de la carta seleccionada</h3>
+          <div class="form-grid">
+            <div class="row"><label for="cardId">ID</label><input id="cardId" type="text"></div>
+            <div class="row"><label for="cardNavLabel">Texto botón</label><input id="cardNavLabel" type="text"></div>
+            <div class="row"><label for="cardTag">Etiqueta</label><input id="cardTag" type="text"></div>
+            <div class="row"><label for="cardTitle">Título</label><input id="cardTitle" type="text"></div>
+            <div class="row"><label for="cardAudioUrl">Audio de la carta</label><input id="cardAudioUrl" list="assetHints" type="text"></div>
+            <div class="row"><label for="cardAutoRead">Autolectura de esta carta</label><select id="cardAutoRead"><option value="true">Sí</option><option value="false">No</option></select></div>
+            <div class="row"><label for="cardExtraClass">Clase CSS extra</label><input id="cardExtraClass" type="text"></div>
+            <div class="row full"><label for="cardCustomCss">CSS propio de esta carta</label><textarea id="cardCustomCss" style="min-height:140px"></textarea></div>
+            <div class="row full"><label for="cardHtml">HTML de la carta</label><textarea id="cardHtml" style="min-height:280px"></textarea></div>
+          </div>
+        </div>
+        <div class="preview" id="cardPreview"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab-panel" data-tab-panel="visual">
+    <div class="card split">
+      <div class="grid"><h2>Editor visual arrastrable</h2>
+        <div class="form-grid"><div class="row"><label for="builderTarget">Bloque que vas a editar</label><select id="builderTarget"></select></div><div class="row"><label>&nbsp;</label><button id="loadBuilderTargetBtn" type="button" class="secondary">Cargar en el editor visual</button></div></div>
+        <div class="card-item"><h3>Bloques arrastrables</h3><div id="gjsBlocks" class="preview" style="min-height:120px"></div></div>
+        <div id="gjs"></div>
+      </div>
+      <div class="grid"><div class="card-item"><h3>Uso</h3><p>Aquí puedes mover bloques, añadir espacios, videos, textos, botones e imágenes. Lo que guardes pasa al sitio real.</p></div><div class="card-item"><h3>Vista rápida del bloque</h3><div class="preview" id="visualPreview"></div></div></div>
+    </div>
+  </section>
+
+  <section class="tab-panel" data-tab-panel="advanced">
+    <div class="card grid">
+      <h2>Avanzado</h2>
+      <div class="row"><label for="customCss">CSS global extra</label><textarea id="customCss" style="min-height:220px"></textarea></div>
+      <div class="row"><label for="countdownExtraHtml">HTML extra en la espera</label><textarea id="countdownExtraHtml" style="min-height:180px"></textarea></div>
+      <div class="row"><label for="remoteWaitHtml">HTML extra en la espera remota</label><textarea id="remoteWaitHtml" style="min-height:180px"></textarea></div>
+      <div class="row"><label for="remoteFinalHtml">HTML de la última carta</label><textarea id="remoteFinalHtml" style="min-height:260px"></textarea></div>
+      <div class="row"><label for="closingHtml">HTML del cierre final</label><textarea id="closingHtml" style="min-height:180px"></textarea></div>
+    </div>
+    <div class="card grid">
+      <h2>Editor JSON total</h2>
+      <p>Si alguna cosa todavía no te sale en los campos de arriba, aquí puedes tocar toda la configuración completa sin límites.</p>
+      <div class="actions"><button id="refreshJsonBtn" type="button" class="secondary">Actualizar JSON desde el formulario</button><button id="applyJsonBtn" type="button">Aplicar JSON al formulario</button></div>
+      <div class="row"><label for="rawConfig">Configuración completa</label><textarea id="rawConfig" style="min-height:420px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace"></textarea></div>
+    </div>
+  </section>
+</main>
+<script src="cms-defaults.js"></script>
+<script src="https://unpkg.com/grapesjs@0.21.11/dist/grapes.min.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

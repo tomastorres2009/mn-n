@@ -1,0 +1,13 @@
+Sube ESTA version descomprimida a la raiz del repo.
+
+Panel privado:
+/recuerdo-privado-abril-oculto-911.html
+
+Ruta corta extra:
+/panel.html
+
+Clave inicial del panel:
+Torres911Panel2026!
+
+Prueba de API:
+/api/remote-activation

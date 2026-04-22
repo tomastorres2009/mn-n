@@ -1,0 +1,10 @@
+{
+  "name": "romantic-card-panel-netlify",
+  "private": true,
+  "scripts": {
+    "build": "echo netlify-ready"
+  },
+  "dependencies": {
+    "@netlify/blobs": "10.7.4"
+  }
+}

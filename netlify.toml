@@ -1,0 +1,18 @@
+[build]
+publish = "."
+command = "npm run build"
+
+[build.environment]
+NODE_VERSION = "20"
+
+[functions]
+directory = "netlify/functions"
+node_bundler = "esbuild"
+included_files = ["cms-defaults.js"]
+
+
+[[redirects]]
+from = "/api/remote-activation"
+to = "/.netlify/functions/remote-activation"
+status = 200
+force = true
